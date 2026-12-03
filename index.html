@@ -12,7 +12,7 @@
 <link rel="apple-touch-icon" href="icon-180.png">
 <link rel="icon" type="image/png" href="icon-192.png">
 <style>:root{padding-top:env(safe-area-inset-top,0px)}html,body{background:#0b1610}</style>
-<script>window.APP_VERSION="1794942423667";</script>
+<script>window.APP_VERSION="1796302762329";</script>
 </head>
 <body>
 <title>Mis Gastos</title>
@@ -2468,6 +2468,15 @@ function guardarItem(id) {
   if (obj.tipo === 'tarjeta') obj.cuenta = $('#it-cuenta').value;
   if (!obj.nombre) { aviso('Escribe un nombre'); return; }
   if (!(obj.monto > 0)) { aviso('Escribe el monto'); return; }
+  // Deuda que empieza en un mes pasado: sus cuotas saldrían como atrasadas. Suele ser el año mal elegido en el selector.
+  var atrasadas = obj.tipo === 'cuotas' && obj.mes_inicio !== previo.mes_inicio ? Math.min(mesesEntre(obj.mes_inicio, mesDe(hoy)), obj.cuotas_total - obj.pagadas_previas) : 0;
+  var bGuardar = document.querySelector('[data-accion="guardar-item"]');
+  if (atrasadas > 0 && bGuardar.dataset.seguro !== '1') {
+    bGuardar.dataset.seguro = '1';
+    bGuardar.textContent = 'Guardar igual';
+    aviso('Empieza en ' + nomMes(obj.mes_inicio, true) + ': ' + atrasadas + (atrasadas === 1 ? ' cuota sale atrasada' : ' cuotas salen atrasadas') + '. ¿Es el año correcto?');
+    return;
+  }
   var yaPagado = !id && $('#it-pagado') && $('#it-pagado').checked;
   $('#dlg').close();
   guardarEn('Plan', obj);
